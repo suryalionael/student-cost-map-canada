@@ -1,8 +1,189 @@
 ---
 import Layout from "../layouts/Layout.astro";
+import { loadValidated } from "../lib/calc";
+import type { Scenario } from "../lib/calc-core";
+import { renderCalculator } from "../lib/calc-view";
+
+const { cities, figures } = loadValidated();
+const defaultScenario: Scenario = {
+  cityId: "toronto",
+  studentType: "international",
+  termType: "in_session",
+  hoursPerWeek: 20,
+  housing: "bachelor",
+  otherMonthly: 0,
+};
+const initial = renderCalculator(defaultScenario, figures, cities, new Date());
+const clientData = JSON.stringify({ cities, figures }).replace(/</g, "\\u003c");
 ---
 
 <Layout title="Calculator">
   <h1>Calculator</h1>
-  <p>Coming in T06.</p>
+  <p class="lede">
+    What does a month cost in your city, and how many hours at minimum wage does it take to cover it?
+    Change any field and the result updates. Without JavaScript you see the default scenario: Toronto,
+    international student, in session, 20 hours a week, bachelor apartment.
+  </p>
+
+  <form id="calc-form" class="calc-form">
+    <div class="field">
+      <label for="city">City</label>
+      <select id="city" name="city">
+        {cities.map((city) => (
+          <option value={city.city_id} selected={city.city_id === defaultScenario.cityId}>
+            {city.name}, {city.province}
+          </option>
+        ))}
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="studentType">Student type</label>
+      <select id="studentType" name="studentType">
+        <option value="international" selected>International student</option>
+        <option value="domestic">Domestic student</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="termType">Term type</label>
+      <select id="termType" name="termType">
+        <option value="in_session" selected>In session (classes)</option>
+        <option value="scheduled_break">Scheduled break</option>
+        <option value="coop">Co-op work term</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="hoursPerWeek">Hours per week</label>
+      <input
+        id="hoursPerWeek"
+        name="hoursPerWeek"
+        type="number"
+        min="0"
+        max="60"
+        step="0.5"
+        value={defaultScenario.hoursPerWeek}
+        inputmode="decimal"
+      />
+    </div>
+
+    <div class="field">
+      <label for="housing">Housing</label>
+      <select id="housing" name="housing">
+        <option value="bachelor" selected>Bachelor apartment</option>
+        <option value="one_bedroom">One-bedroom apartment</option>
+        <option value="share_of_two_bedroom">Share of a two-bedroom (estimate)</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="otherMonthly">Other monthly costs (CAD)</label>
+      <input
+        id="otherMonthly"
+        name="otherMonthly"
+        type="number"
+        min="0"
+        step="1"
+        value={defaultScenario.otherMonthly}
+        inputmode="decimal"
+        aria-describedby="otherMonthly-hint"
+      />
+      <p id="otherMonthly-hint" class="hint">Food, phone, utilities — not rent, transit or tuition.</p>
+    </div>
+  </form>
+
+  <section class="result" aria-labelledby="result-heading">
+    <h2 id="result-heading">Your month</h2>
+    <div id="calc-warnings" class="warnings" role="status" aria-live="polite" set:html={initial.warningsHtml}></div>
+    <div id="calc-result" set:html={initial.resultHtml}></div>
+  </section>
+
+  <script type="application/json" id="calc-data" set:html={clientData}></script>
+  <script>
+    import type { Housing, Scenario, StudentType, TermType } from "../lib/calc-core";
+    import { renderCalculator } from "../lib/calc-view";
+    import type { City, Figure } from "../lib/schema";
+
+    const dataEl = document.getElementById("calc-data");
+    const form = document.getElementById("calc-form");
+    const cityEl = document.getElementById("city");
+    const studentEl = document.getElementById("studentType");
+    const termEl = document.getElementById("termType");
+    const hoursEl = document.getElementById("hoursPerWeek");
+    const housingEl = document.getElementById("housing");
+    const otherEl = document.getElementById("otherMonthly");
+    const warningsEl = document.getElementById("calc-warnings");
+    const resultEl = document.getElementById("calc-result");
+
+    if (
+      dataEl &&
+      form instanceof HTMLFormElement &&
+      cityEl instanceof HTMLSelectElement &&
+      studentEl instanceof HTMLSelectElement &&
+      termEl instanceof HTMLSelectElement &&
+      hoursEl instanceof HTMLInputElement &&
+      housingEl instanceof HTMLSelectElement &&
+      otherEl instanceof HTMLInputElement &&
+      warningsEl &&
+      resultEl
+    ) {
+      const { cities, figures } = JSON.parse(dataEl.textContent ?? "{}") as { cities: City[]; figures: Figure[] };
+      let hoursEdited = false;
+
+      const defaultHours = (term: TermType): number => (term === "coop" ? 37.5 : 20);
+
+      const readScenario = (): Scenario | null => {
+        const rawHours = hoursEl.value.trim();
+        const rawOther = otherEl.value.trim();
+        const hours = Number(rawHours);
+        const other = rawOther === "" ? 0 : Number(rawOther);
+        if (rawHours === "" || !Number.isFinite(hours) || !Number.isFinite(other)) return null;
+        return {
+          cityId: cityEl.value,
+          studentType: studentEl.value as StudentType,
+          termType: termEl.value as TermType,
+          hoursPerWeek: Math.min(60, Math.max(0, hours)),
+          housing: housingEl.value as Housing,
+          otherMonthly: Math.max(0, other),
+        };
+      };
+
+      const update = (): void => {
+        const scenario = readScenario();
+        if (!scenario) return;
+        const view = renderCalculator(scenario, figures, cities, new Date());
+        warningsEl.innerHTML = view.warningsHtml;
+        resultEl.innerHTML = view.resultHtml;
+      };
+
+      form.addEventListener("input", (event) => {
+        const target = event.target;
+        if (target === hoursEl) hoursEdited = true;
+        if (target === termEl && !hoursEdited) {
+          hoursEl.value = String(defaultHours(termEl.value as TermType));
+        }
+        update();
+      });
+
+      form.addEventListener("change", (event) => {
+        const target = event.target;
+        if (target === hoursEl) {
+          hoursEdited = true;
+          const hours = Number(hoursEl.value);
+          hoursEl.value =
+            hoursEl.value.trim() === "" || !Number.isFinite(hours)
+              ? String(defaultHours(termEl.value as TermType))
+              : String(Math.min(60, Math.max(0, Math.round(hours * 2) / 2)));
+          update();
+        } else if (target === otherEl) {
+          const other = Number(otherEl.value);
+          if (otherEl.value.trim() === "" || !Number.isFinite(other) || other < 0) otherEl.value = "0";
+          update();
+        }
+      });
+
+      form.addEventListener("submit", (event) => event.preventDefault());
+    }
+  </script>
 </Layout>

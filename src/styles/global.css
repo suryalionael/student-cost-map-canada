@@ -109,3 +109,173 @@ code {
   padding: 0.1em 0.3em;
   border-radius: 0.25em;
 }
+
+.lede {
+  max-width: 46rem;
+}
+
+.calc-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 1rem 1.5rem;
+  margin: 1.5rem 0 2rem;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.field label {
+  font-weight: 600;
+}
+
+.field input,
+.field select {
+  font: inherit;
+  color: var(--foreground);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.35rem;
+  padding: 0.45rem 0.6rem;
+  min-height: 2.5rem;
+}
+
+.hint {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.note {
+  font-weight: 400;
+  font-size: 0.9em;
+  color: var(--muted);
+}
+
+.warnings:not(:empty) {
+  margin-bottom: 1rem;
+}
+
+.warning,
+.missing {
+  margin: 0 0 0.5rem;
+  padding: 0.6rem 0.75rem;
+  background: var(--surface);
+  border-left: 4px solid var(--accent);
+}
+
+.gap-sentence {
+  margin: 0 0 1rem;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.breakdown {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 1rem;
+}
+
+.breakdown caption {
+  text-align: left;
+  font-weight: 700;
+  padding-bottom: 0.4rem;
+}
+
+.breakdown th,
+.breakdown td {
+  padding: 0.45rem 0.25rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: baseline;
+}
+
+.breakdown td {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.breakdown thead th {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.breakdown thead th + th {
+  text-align: right;
+}
+
+.breakdown .total th,
+.breakdown .total td {
+  font-weight: 700;
+}
+
+.breakeven {
+  margin: 0 0 1rem;
+}
+
+.badge {
+  display: inline-block;
+  margin-left: 0.25rem;
+  padding: 0.05rem 0.4rem;
+  border: 1px solid var(--accent);
+  border-radius: 0.6rem;
+  color: var(--accent);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  vertical-align: middle;
+  cursor: help;
+}
+
+.fn {
+  margin-left: 0.15em;
+  font-size: 0.72em;
+  line-height: 1;
+}
+
+.fn a {
+  text-decoration: none;
+}
+
+.fn a:hover {
+  text-decoration: underline;
+}
+
+.sources {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+
+.sources h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1.05rem;
+}
+
+.sources ol {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.sources li {
+  margin-bottom: 0.75rem;
+}
+
+.sources .src-title {
+  font-weight: 600;
+}
+
+.sources .locator,
+.sources .notes {
+  color: var(--muted);
+}
+
+.sources .notes {
+  display: block;
+  font-size: 0.9em;
+}

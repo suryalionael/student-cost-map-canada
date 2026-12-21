@@ -1,8 +1,37 @@
 ---
 import Layout from "../layouts/Layout.astro";
+import Methodology from "../../docs/methodology.md";
+import { loadValidated } from "../lib/calc";
+import { groupFigures, lastRetrievedDate, renderFigureGroups } from "../lib/methodology";
+import { REFRESH_CHECKLIST_URL } from "../lib/site";
+
+const { cities, figures } = loadValidated();
+const groups = groupFigures(figures, cities);
+const figuresHtml = renderFigureGroups(groups, cities);
+const lastRefresh = lastRetrievedDate(figures);
 ---
 
-<Layout title="Methodology">
-  <h1>Methodology</h1>
-  <p>Coming in T08.</p>
+<Layout
+  title="Methodology"
+  description="How the student cost calculator works, what it leaves out, and the source for every figure."
+>
+  <div class="prose">
+    <Methodology />
+  </div>
+
+  <p class="last-refresh">
+    Last data refresh: <time datetime={lastRefresh}>{lastRefresh}</time>. {figures.length} figures in the table below.
+  </p>
+  <p>
+    <a href={REFRESH_CHECKLIST_URL}>Yearly refresh checklist</a> (GitHub) — the steps followed to update every figure.
+  </p>
+
+  <h2 id="all-figures">Every figure and its source</h2>
+  <p>
+    Each row is one line of <code>data/figures.csv</code>, grouped by metric. The
+    <span class="badge">estimate</span> column marks a stored value that is itself an estimate; the
+    app's own estimates (such as half of a two-bedroom rent) are computed in code and are not stored
+    as figures.
+  </p>
+  <div set:html={figuresHtml}></div>
 </Layout>

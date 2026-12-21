@@ -405,3 +405,84 @@ code {
   font-size: 1.05rem;
   margin: 1.5rem 0 0.25rem;
 }
+
+.prose {
+  max-width: 46rem;
+}
+
+.prose h2 {
+  margin-top: 2rem;
+}
+
+.prose li {
+  margin-bottom: 0.35rem;
+}
+
+.prose blockquote {
+  margin: 1rem 0;
+  padding: 0.5rem 1rem;
+  border-left: 4px solid var(--accent);
+  background: var(--surface);
+}
+
+.last-refresh {
+  margin: 2rem 0 0.5rem;
+  font-weight: 600;
+}
+
+.figure-group {
+  margin-top: 2rem;
+}
+
+.figure-group h2 {
+  margin-bottom: 0.5rem;
+  font-size: 1.2rem;
+}
+
+.figures-table {
+  width: 100%;
+  min-width: 57rem;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.figures-table th,
+.figures-table td {
+  padding: 0.5rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.figures-table thead th {
+  font-size: 0.8rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.figures-table tbody th,
+.figures-table td:nth-child(2),
+.figures-table td:nth-child(4),
+.figures-table td:nth-child(5),
+.figures-table td:nth-child(6) {
+  white-space: nowrap;
+}
+
+.figures-table td {
+  overflow-wrap: anywhere;
+}
+
+.figures-table td:nth-child(3) {
+  min-width: 13rem;
+}
+
+.figures-table td:last-child {
+  min-width: 12rem;
+}
+
+.figures-table .locator {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.85em;
+  color: var(--muted);
+}

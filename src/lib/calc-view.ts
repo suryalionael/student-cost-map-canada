@@ -62,7 +62,7 @@ export function gapSentence(gapMonthly: number): string {
     : `You'd have ${amount} left each month.`;
 }
 
-function formatFigureValue(figure: Figure): string {
+export function formatFigureValue(figure: Figure): string {
   if (figure.metric === "work_cap_hours_week") {
     return `${Math.round(figure.value * 100) / 100} hours/week`;
   }

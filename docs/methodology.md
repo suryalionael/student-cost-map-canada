@@ -1,9 +1,5 @@
 # Methodology
 
-> Rendered at /methodology. The per-figure source table is generated from `data/figures.csv`
-> and appended below this text automatically (T08). Builder: keep the headings; fill the TODOs
-> only with facts you can cite.
-
 ## What this tool answers
 If you work a given number of hours a week at the provincial minimum wage, how does your monthly
 gross income compare with rent and a student transit pass in each of 15 Canadian student cities?
@@ -16,7 +12,7 @@ gross income compare with rent and a student transit pass in each of 15 Canadian
 
 ## Where the numbers come from
 - **Rent:** CMHC Rental Market Survey, average rent by bedroom type, for each census metropolitan
-  area (CMA). Survey month: TODO.
+  area (CMA). Survey month: October 2026 (all 45 rent rows carry period `2026-10`).
 - **Minimum wage:** each province's official minimum wage page. The rate in force on the build
   date is used.
 - **Transit:** the student pass at the reference school listed for each city.
@@ -27,7 +23,9 @@ gross income compare with rent and a student transit pass in each of 15 Canadian
    A new lease usually costs more, especially in Toronto and Vancouver. Treat rent as a floor.
 2. "Share of a 2-bedroom" is half the CMHC 2-bedroom average: an estimate, not a measured room rent.
 3. Income is before tax, CPP and EI.
-4. Minimum wage is the general adult rate. TODO: list provinces with different student rates, with sources.
+4. Minimum wage is the general adult rate. Where a province publishes a lower student rate, that
+   rate is noted in the wage row for the province: Ontario (students under 18: $16.90/hour) and
+   Alberta (students under 18: $13.00/hour job creation student wage).
 5. Not included: food, phone, utilities, tuition, insurance.
 
 ## Updates

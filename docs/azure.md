@@ -12,6 +12,8 @@ Weekly, for every distinct `source_url` in `data/figures.csv`:
 Hash changes are noisy (page chrome changes), so the issue is a prompt for a human check, not an auto-update.
 
 ## Resources (one resource group: `rg-studentcostmap`)
+Deployed 2026-12-21 in `eastus2` (the Azure for Students policy allows only five US regions).
+
 | Resource | SKU | Why |
 |---|---|---|
 | Function App (TypeScript, Node 22) | Flex Consumption | timer trigger `0 0 9 * * 1` (Mon 09:00 UTC) |

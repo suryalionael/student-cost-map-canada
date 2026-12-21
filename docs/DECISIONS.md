@@ -1,0 +1,19 @@
+# Decision log
+
+Newest first. Format: date — decision — why — revisit if.
+
+- **2026-12-21 — Vercel for the site, Azure for the data-ops side.** Static Astro site on Vercel Hobby
+  (free, Git-connected previews). Azure hosts the phase-2 source watcher (Functions + Table Storage).
+  *Why:* the site needs no server; Azure is used where it adds something, watching sources, and the
+  owner wants Azure practice. *Revisit if:* Vercel Hobby terms block the use, in which case
+  Azure Static Web Apps (Free) is the drop-in alternative.
+- **2026-12-21 — CSV, not a database.** Two CSV files in git are the dataset. *Why:* ~100 rows,
+  diffs are reviewable, figures are verified by hand. *Revisit if:* > 1,000 rows or multiple years shown.
+- **2026-12-21 — Derived values are computed, never stored.** e.g. share-of-2BR rent. *Why:* a stored
+  row needs a source URL; a derived value has none, so storing it would fake provenance.
+- **2026-12-21 — Gross income only in v1.** *Why:* net pay needs CPP/EI/tax logic per province, too
+  much for the 18 h budget and easy to get wrong. Shown clearly as gross.
+- **2026-12-21 — Claude = architect/reviewer, OpenCode = builder.** Roles in AGENTS.md. *Why:* owner is
+  practising a two-agent workflow and wants to use Claude for decisions and review only.
+- **2026-12-21 — City set = 15 cities, see data/cities.csv.** Covers the 7 provinces with major student
+  populations. No NL/NB/PE city in v1. *Revisit if:* adding cities in v2.

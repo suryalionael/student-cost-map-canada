@@ -1,0 +1,16 @@
+city_id,name,province,cma_name,reference_school,lat,lon
+toronto,Toronto,ON,Toronto,University of Toronto,43.6532,-79.3832
+montreal,Montréal,QC,Montréal,McGill University,45.5019,-73.5674
+vancouver,Vancouver,BC,Vancouver,University of British Columbia,49.2827,-123.1207
+ottawa,Ottawa,ON,Ottawa-Gatineau (Ontario part),University of Ottawa,45.4215,-75.6972
+calgary,Calgary,AB,Calgary,University of Calgary,51.0447,-114.0719
+edmonton,Edmonton,AB,Edmonton,University of Alberta,53.5461,-113.4938
+winnipeg,Winnipeg,MB,Winnipeg,University of Manitoba,49.8951,-97.1384
+quebec,Québec City,QC,Québec,Université Laval,46.8139,-71.2080
+hamilton,Hamilton,ON,Hamilton,McMaster University,43.2557,-79.8711
+waterloo,Waterloo,ON,Kitchener - Cambridge - Waterloo,University of Waterloo,43.4643,-80.5204
+london,London,ON,London,Western University,42.9849,-81.2453
+halifax,Halifax,NS,Halifax,Dalhousie University,44.6488,-63.5752
+victoria,Victoria,BC,Victoria,University of Victoria,48.4284,-123.3656
+saskatoon,Saskatoon,SK,Saskatoon,University of Saskatchewan,52.1332,-106.6700
+kingston,Kingston,ON,Kingston,Queen's University,44.2312,-76.4860

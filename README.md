@@ -1,5 +1,7 @@
 # Student Cost Map Canada
 
+**Live: https://student-cost-map-canada.vercel.app**
+
 A free calculator for students picking a city: rent, student transit pass and minimum wage across
 15 Canadian student cities, and the monthly gap for a given number of work hours. Every figure
 shows its source and retrieval date.

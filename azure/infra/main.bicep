@@ -9,7 +9,7 @@ param location string = resourceGroup().location
 
 @description('Short lowercase name used in resource names.')
 @minLength(3)
-@maxLength(12)
+@maxLength(11)
 param baseName string = 'stcostmap'
 
 @description('GitHub repository in owner/name form.')

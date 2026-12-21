@@ -184,6 +184,12 @@ const clientData = JSON.stringify({ cities, figures }).replace(/</g, "\\u003c");
       });
 
       form.addEventListener("submit", (event) => event.preventDefault());
+
+      const requestedCity = new URLSearchParams(window.location.search).get("city");
+      if (requestedCity && cities.some((city) => city.city_id === requestedCity)) {
+        cityEl.value = requestedCity;
+        update();
+      }
     }
   </script>
 </Layout>

@@ -7,7 +7,7 @@ import {
 } from "./calc-core";
 import type { City, Figure, Metric } from "./schema";
 
-const METRIC_LABELS: Record<Metric, string> = {
+export const METRIC_LABELS: Record<Metric, string> = {
   rent_bachelor: "bachelor apartment rent",
   rent_one_bedroom: "one-bedroom rent",
   rent_two_bedroom: "two-bedroom rent",
@@ -21,6 +21,10 @@ const HOUSING_LABELS: Record<Housing, string> = {
   one_bedroom: "One-bedroom apartment",
   share_of_two_bedroom: "Share of a two-bedroom",
 };
+
+export function renderWarnings(warnings: Warning[]): string {
+  return warnings.map(renderWarning).join("");
+}
 
 export interface CalculatorHtml {
   warningsHtml: string;
@@ -77,7 +81,7 @@ function formatFigureValue(figure: Figure): string {
   }
 }
 
-function renderWarning(warning: Warning): string {
+export function renderWarning(warning: Warning): string {
   const text = escapeHtml(warning.message).replace(
     /https:\/\/[^\s<)]+/g,
     (url) => `<a href="${url}" rel="noopener">${url}</a>`,
@@ -170,7 +174,7 @@ function renderResult(result: Result, scenario: Scenario, city: City, figures: F
 </section>`;
 
   return {
-    warningsHtml: result.warnings.map(renderWarning).join(""),
+    warningsHtml: renderWarnings(result.warnings),
     resultHtml: [headline, table, breakEven, sourcesHtml].join("\n"),
   };
 }

@@ -1,0 +1,9 @@
+.git*
+.vscode
+test
+src
+*.ts
+tsconfig*.json
+package-lock.json
+vitest.config.*
+local.settings.json*

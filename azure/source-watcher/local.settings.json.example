@@ -1,0 +1,11 @@
+{
+  "IsEncrypted": false,
+  "Values": {
+    "FUNCTIONS_WORKER_RUNTIME": "node",
+    "AzureWebJobsStorage": "UseDevelopmentStorage=true",
+    "STORAGE_CONNECTION_STRING": "UseDevelopmentStorage=true",
+    "FIGURES_CSV_URL": "https://raw.githubusercontent.com/suryalionael/student-cost-map-canada/main/data/figures.csv",
+    "GITHUB_REPOSITORY": "suryalionael/student-cost-map-canada",
+    "GITHUB_TOKEN": "github_pat_replace_with_a_fine_grained_token_issues_write_only"
+  }
+}

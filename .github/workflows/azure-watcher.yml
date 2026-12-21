@@ -1,0 +1,80 @@
+name: azure-watcher
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "azure/**"
+      - ".github/workflows/azure-watcher.yml"
+  pull_request:
+    paths:
+      - "azure/**"
+      - ".github/workflows/azure-watcher.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: azure/source-watcher
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: azure/source-watcher/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  deploy:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: azure/source-watcher/package-lock.json
+
+      - name: Build function package
+        working-directory: azure/source-watcher
+        run: |
+          npm ci
+          npm run build
+          npm prune --omit=dev
+
+      - name: Log in to Azure (OIDC)
+        uses: azure/login@v3
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Deploy infrastructure (Bicep)
+        env:
+          GH_TOKEN_VALUE: ${{ secrets.SOURCE_WATCHER_GH_TOKEN }}
+          RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+        run: |
+          az deployment group create \
+            --resource-group "$RESOURCE_GROUP" \
+            --name source-watcher-infra \
+            --template-file azure/infra/main.bicep \
+            --parameters githubToken="$GH_TOKEN_VALUE"
+
+      - name: Deploy function code
+        uses: Azure/functions-action@v1
+        with:
+          app-name: ${{ vars.AZURE_FUNCTION_APP_NAME || 'stcostmap-watcher' }}
+          package: azure/source-watcher
+          respect-funcignore: true

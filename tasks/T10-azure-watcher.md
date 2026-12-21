@@ -63,3 +63,14 @@ Azure subscription, a $5 budget alert, `az` CLI, Functions Core Tools, a fine-gr
 - OIDC identity role needs: Contributor on the resource group (Bicep deployment + code deploy) and User Access Administrator (or Owner) because the template creates the three role assignments.
 - The watcher reads `data/figures.csv` from its raw GitHub URL; this only works once the repository is public (T09) or if `FIGURES_CSV_URL` is pointed at another reachable copy.
 - No new runtime dependency on the website itself; site bundle and pages unchanged.
+
+### First deployment (Claude, at the owner's request, 2026-12-21)
+- Budget `monthly-5` (5 per month in the billing currency, alerts at 50% and 100% to subscription owners) created before any resource.
+- Resource group `rg-studentcostmap` in `eastus2`: the Azure for Students policy only allows `eastus`, `eastus2`,
+  `westus2`, `northcentralus` and `southcentralus`, so no Canadian region.
+- The first deploy failed: Flex Consumption rejects the `FUNCTIONS_WORKER_RUNTIME` app setting. Removed it, and
+  `FUNCTIONS_EXTENSION_VERSION` with it; the runtime is set in `functionAppConfig`. The second deploy succeeded.
+- Code deployed by zip. A manual run of `sourceWatcher` opened issue #2, listing two sources that returned HTTP 403
+  to the function (CNESST minimum wage, UAlberta fees).
+- Not set up: the GitHub Actions deploy job. It stays skipped until the `AZURE_*` repository variables and an OIDC
+  identity exist. The `SOURCE_WATCHER_GH_TOKEN` secret is already set.

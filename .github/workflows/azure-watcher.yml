@@ -34,7 +34,7 @@ jobs:
 
   deploy:
     needs: test
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.AZURE_CLIENT_ID != '' && vars.AZURE_RESOURCE_GROUP != ''
     runs-on: ubuntu-latest
     permissions:
       contents: read

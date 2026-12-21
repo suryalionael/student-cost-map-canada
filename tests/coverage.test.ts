@@ -8,7 +8,7 @@ const cities = readCsv("cities.csv");
 const figures = readCsv("figures.csv");
 const has = (metric: Metric, scope: string) => figures.some((f) => f.metric === metric && f.scope === scope);
 
-describe.skip("data coverage", () => {
+describe("data coverage", () => {
   it("work cap exists for CA", () => expect(has("work_cap_hours_week", "CA")).toBe(true));
 
   it.each(cities.map((c) => [c.city_id, c] as const))("%s has every metric", (_id, c) => {

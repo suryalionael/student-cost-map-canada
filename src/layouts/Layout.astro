@@ -1,0 +1,49 @@
+---
+import "../styles/global.css";
+
+interface Props {
+  title: string;
+  description?: string;
+}
+
+const { title, description = "Rent, student transit and minimum wage across 15 Canadian student cities, with every figure sourced and dated." } = Astro.props;
+const path = Astro.url.pathname;
+const links = [
+  { href: "/", label: "Calculator" },
+  { href: "/compare", label: "Compare cities" },
+  { href: "/methodology", label: "Methodology" },
+];
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title} — Student Cost Map Canada</title>
+    <meta name="description" content={description} />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to main content</a>
+    <header class="site-header">
+      <p class="site-title">Student Cost Map Canada</p>
+      <nav aria-label="Main">
+        <ul>
+          {links.map((link) => (
+            <li>
+              <a href={link.href} aria-current={path === link.href ? "page" : undefined}>
+                {link.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </header>
+    <main id="main">
+      <slot />
+    </main>
+    <footer class="site-footer">
+      <p>Figures carry their source and retrieval date. Gross income, before tax.</p>
+    </footer>
+  </body>
+</html>

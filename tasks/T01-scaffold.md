@@ -22,3 +22,15 @@ Any calculation or data display.
 ## Questions for architect
 
 ## Builder report
+- Added `astro.config.mjs` (`output: "static"`), `src/layouts/Layout.astro` (skip link, nav, footer),
+  `src/styles/global.css` (system font stack, `prefers-color-scheme`), and placeholder pages
+  `src/pages/index.astro`, `compare.astro`, `methodology.astro`.
+- `package.json`: added `dev`/`build`/`preview`; `typecheck` is now `astro check && tsc --noEmit`.
+  New dev deps: `astro`, `@astrojs/check`. Downgraded `typescript` from 7.1.2 to ^6.0.3 because
+  `astro check` refuses to run on TypeScript 7 ("does not currently support TypeScript 7.0").
+  All existing tests and tsc still pass on TS 6.
+- CI: replaced the `# T01 adds` comment with `- run: npm run build`.
+- Verified: `npm test` (19 passed, 16 skipped as before), `npm run typecheck` (0 errors), `npm run build`
+  (3 pages: `dist/index.html`, `dist/compare/index.html`, `dist/methodology/index.html`).
+- No changes to `src/lib/schema.ts`, `tests/`, `data/`.
+- Note: `astro` landed under `dependencies` (npm default); harmless for a static site.

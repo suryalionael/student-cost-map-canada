@@ -2,12 +2,12 @@ import { describe, expect, it } from "vitest";
 import { loadValidated } from "../src/lib/calc";
 import {
   compareCities,
+  coverage,
   defaultDirection,
-  divergingColor,
   sortCompareRows,
   type CompareScenario,
 } from "../src/lib/compare";
-import { cityPopupHtml, renderCompareTable, renderMissingCities } from "../src/lib/compare-view";
+import { renderCompareTable, renderMissingCities } from "../src/lib/compare-view";
 
 const { cities, figures } = loadValidated();
 const asOf = new Date("2026-12-21T00:00:00Z");
@@ -25,7 +25,7 @@ describe("compareCities", () => {
     expect(result.rows).toHaveLength(15);
     expect(result.missing).toEqual([]);
     expect(result.warnings).toEqual([]);
-    expect(result.maxAbsGap).toBeGreaterThan(0);
+    expect(result.coveredCount).toBe(12);
     for (let i = 1; i < result.rows.length; i++) {
       expect(result.rows[i - 1]!.gapMonthly).toBeGreaterThanOrEqual(result.rows[i]!.gapMonthly);
     }
@@ -37,13 +37,19 @@ describe("compareCities", () => {
     expect(toronto.lat).toBeCloseTo(43.6532, 4);
   });
 
+  it("uses each city's own figures even when the scenario already names a city", () => {
+    const withCity = compareCities({ ...base, cityId: "toronto" } as CompareScenario, figures, cities, asOf);
+    expect(withCity).toEqual(compareCities(base, figures, cities, asOf));
+    expect(new Set(withCity.rows.map((row) => row.rentMonthly)).size).toBeGreaterThan(1);
+  });
+
   it("lists cities without data instead of ranking them", () => {
     const withoutTransit = figures.filter((f) => f.metric !== "transit_student_pass");
     const result = compareCities(base, withoutTransit, cities, asOf);
     expect(result.rows).toEqual([]);
     expect(result.missing).toHaveLength(15);
     expect(result.missing[0]).toEqual({ cityId: "toronto", name: "Toronto", missing: ["transit_student_pass"] });
-    expect(result.maxAbsGap).toBe(0);
+    expect(result.coveredCount).toBe(0);
   });
 
   it("drops only the city whose rent is missing", () => {
@@ -87,21 +93,12 @@ describe("sortCompareRows", () => {
   });
 });
 
-describe("divergingColor", () => {
-  it("is neutral at zero and clamps beyond the scale", () => {
-    expect(divergingColor(0, 500)).toBe("#e6e6e6");
-    expect(divergingColor(0, 0)).toBe("#e6e6e6");
-    expect(divergingColor(500, 500)).toBe("#0072b2");
-    expect(divergingColor(-500, 500)).toBe("#d55e00");
-    expect(divergingColor(5000, 500)).toBe("#0072b2");
-    expect(divergingColor(-5000, 500)).toBe("#d55e00");
-  });
-
-  it("blends towards the endpoint for a partial gap", () => {
-    const colour = divergingColor(-250, 500);
-    expect(colour).toMatch(/^#[0-9a-f]{6}$/);
-    expect(colour).not.toBe("#e6e6e6");
-    expect(colour).not.toBe("#d55e00");
+describe("coverage", () => {
+  it("is the share of costs the income pays for, from 0 to 1", () => {
+    expect(coverage(800, 1600)).toBe(0.5);
+    expect(coverage(2000, 1600)).toBe(1);
+    expect(coverage(0, 1600)).toBe(0);
+    expect(coverage(0, 0)).toBe(1);
   });
 });
 
@@ -113,10 +110,10 @@ describe("compare-view", () => {
     const html = renderCompareTable(rows, "gapMonthly", "desc");
     expect(html).toContain('<th scope="col" aria-sort="descending"><button type="button" data-sort="gapMonthly">');
     expect(html).toContain('<th scope="col" aria-sort="none"><button type="button" data-sort="name">');
-    expect(html).toContain('<a href="/?city=toronto">Toronto</a>');
+    expect(html).toContain('<a href="/?city=toronto" data-city="toronto">Toronto</a>');
     expect(html).toContain("$1,472.00");
-    expect(html).toContain("$17.95/h");
-    expect(html).toContain("20.6 h");
+    expect(html).toContain("<td>$17.95</td>");
+    expect(html).toContain("<td>20.6</td>");
     expect(html.match(/<th scope="row">/g)).toHaveLength(15);
 
     const asc = renderCompareTable(rows, "name", "asc");
@@ -125,7 +122,7 @@ describe("compare-view", () => {
 
   it("links to the calculator with the same inputs", () => {
     const html = renderCompareTable(rows, "gapMonthly", "desc", { ...base, hoursPerWeek: 24, housing: "one_bedroom" });
-    expect(html).toContain('<a href="/?city=toronto&amp;hours=24&amp;housing=one_bedroom">Toronto</a>');
+    expect(html).toContain('<a href="/?city=toronto&amp;hours=24&amp;housing=one_bedroom" data-city="toronto">Toronto</a>');
   });
 
   it("renders the missing-cities list only when something is missing", () => {
@@ -136,12 +133,10 @@ describe("compare-view", () => {
     expect(html).toContain("<strong>Toronto</strong>: no a student transit pass.");
   });
 
-  it("builds a popup with the gap sentence and a calculator link", () => {
-    const toronto = result.rows.find((row) => row.cityId === "toronto")!;
-    const popup = cityPopupHtml(toronto);
-    expect(popup).toContain("<strong>Toronto</strong>");
-    expect(popup).toContain("short each month.");
-    expect(popup).toContain('href="/?city=toronto"');
+  it("marks the chosen city's row", () => {
+    const html = renderCompareTable(rows, "gapMonthly", "desc", base, "halifax");
+    expect(html.match(/<tr class="selected">/g)).toHaveLength(1);
+    expect(html).toMatch(/<tr class="selected"><th scope="row"><a [^>]*data-city="halifax"/);
   });
 });
 

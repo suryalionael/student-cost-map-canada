@@ -2,6 +2,13 @@
 
 Newest first. Format: date — decision — why — revisit if.
 
+- **2026-12-22 — One page for the calculator, map and city table; `/compare` redirects to it.** *Why:* the
+  two pages asked the same questions, and the map is more useful beside the inputs that change it.
+  *Revisit if:* the page needs much more than this.
+- **2026-12-22 — Illustrated SVG map instead of Leaflet.** *Why:* 15 fixed cities don't need zooming or street
+  tiles, and it removes a dependency and the calls to a tile server. *Revisit if:* cities are added
+  faster than landmarks can be drawn.
+- **2026-12-22 — Light theme only.** *Why:* the map and landmarks are drawn for white paper. *Revisit if:* readers ask.
 - **2026-12-22 — The watcher hashes visible text, not raw HTML.** *Why:* fetching every source twice within
   minutes, 7 readable pages had different HTML and none had different text, so raw hashes would have
   raised false alarms every week. *Revisit if:* a source renders its figures with JavaScript.

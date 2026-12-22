@@ -47,17 +47,19 @@ Warnings (shown inline, not as modals):
 Every number on screen has a footnote marker linking to its source row (source name, URL,
 retrieved date, effective date).
 
-### 3.2 Ranking + map (`/compare`)
-- Same inputs except City. Table of all 15 cities sorted by monthly gap (best first), columns:
-  city, rent, transit, wage, income, gap, hours to break even.
-- Leaflet map (OpenStreetMap tiles) with one marker per city, coloured on a diverging scale
-  centred at gap = 0. The table is the accessible equivalent and is always visible.
+### 3.2 Map + all cities (on `/`)
+- The calculator page also shows all 15 cities for the same inputs. `/compare` redirects here.
+- An illustrated map with one landmark per city, coloured in from the ground up by the share of costs
+  the income covers. Choosing a landmark selects that city. It is inline SVG, with no map tiles.
+- A sortable table of all cities, best gap first: gap, hours to break even, rent, transit, wage,
+  income. It is the accessible equivalent of the map and is always visible.
 - Cities missing any required figure are listed below the table as "Not enough data yet", not
   ranked with zeros.
 
 ### 3.3 Methodology (`/methodology`)
-Rendered from `docs/methodology.md` plus an auto-generated table of **every row in
-`data/figures.csv`** (metric, place, value, unit, source link, retrieved, effective, estimate).
+A short page: a worked example computed at build, the notes in `docs/methodology.md`, and
+**every row in `data/figures.csv`** (place, value, source link, effective, retrieved, estimate),
+grouped by metric in collapsed sections.
 
 ### 3.4 Out of scope for v1
 Food, phone, tuition, taxes/net pay, utilities, part-time wages above minimum, French UI
@@ -122,7 +124,8 @@ rows. The app uses the row with the latest `effective_date` ≤ today (build dat
 
 - **Site:** Astro (static output) + TypeScript, deployed on **Vercel** (free Hobby tier). All data
   is read from CSV at build time; the output is plain HTML/JS.
-- **Map:** Leaflet + OSM tiles.
+- **Map:** inline SVG. Outlines come from Natural Earth via `scripts/build-map-shapes.py`; the
+  landmarks are drawn in `src/lib/landmarks.ts`.
 - **Tests:** Vitest. CI on GitHub Actions: `npm ci && npm test && npm run build`.
 - **Azure (phase 2, not on the site's critical path):** a weekly timer-triggered Azure Function
   ("source watcher") that fetches every `source_url`, stores status + content hash in Azure Table
@@ -133,6 +136,6 @@ rows. The app uses the row with the latest `effective_date` ≤ today (build dat
 
 - [ ] All 15 cities have every required metric, or are explicitly listed as missing.
 - [ ] `npm test` green, including provenance checks, in CI.
-- [ ] Calculator, compare, methodology pages live on Vercel.
-- [ ] Lighthouse accessibility ≥ 95 on all three pages.
+- [ ] Calculator and methodology pages live on Vercel.
+- [ ] Lighthouse accessibility ≥ 95 on every page.
 - [ ] `docs/refresh-checklist.md` walked through once end to end.

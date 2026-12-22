@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { loadValidated } from "../src/lib/calc";
-import { groupFigures, lastRetrievedDate, placeLabel, renderFigureGroups } from "../src/lib/methodology";
+import { formatDate, groupFigures, lastRetrievedDate, placeLabel, renderFigureGroups, renderWorkedExample } from "../src/lib/methodology";
 import { FigureSchema } from "../src/lib/schema";
+import { DEFAULT_SCENARIO } from "../src/lib/scenario-url";
 
 const { cities, figures } = loadValidated();
 
@@ -96,5 +97,24 @@ describe("renderFigureGroups", () => {
     expect(html).toContain("Test &lt;Source&gt; &amp; Co");
     expect(html).toContain("Half of a two-bedroom &lt;average&gt;.");
     expect(html).toContain('<th scope="row">testville</th>');
+  });
+});
+
+describe("renderWorkedExample", () => {
+  it("writes the default month out as a sum", () => {
+    const html = renderWorkedExample(DEFAULT_SCENARIO, figures, cities, new Date("2026-12-21T00:00:00Z"));
+    for (const part of ["$17.95 × 20 hours × 52 weeks ÷ 12 months, before tax, CPP and EI", "$1,555.67", "− $1,472.00", "− $128.15", "Short", "$44.48", "20.6 hours"]) {
+      expect(html).toContain(part);
+    }
+  });
+
+  it("is left out when a figure is missing", () => {
+    expect(renderWorkedExample(DEFAULT_SCENARIO, [], cities, new Date("2026-12-21T00:00:00Z"))).toBe("");
+  });
+});
+
+describe("formatDate", () => {
+  it("spells the date out", () => {
+    expect(formatDate("2026-12-22")).toBe("December 22, 2026");
   });
 });

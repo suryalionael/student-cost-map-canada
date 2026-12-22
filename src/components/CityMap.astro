@@ -1,0 +1,74 @@
+---
+import type { CompareRow } from "../lib/compare";
+import type { City } from "../lib/schema";
+import { mapLabel } from "../lib/calc-view";
+import { LANDMARKS, SPOTS } from "../lib/landmarks";
+import shapes from "../lib/map-shapes.json";
+
+interface Props {
+  cities: City[];
+  rows: CompareRow[];
+  selected: string;
+}
+
+const { cities, rows, selected } = Astro.props;
+const [, top, width, height] = shapes.viewBox;
+const dots = shapes.cities as unknown as Record<string, [number, number]>;
+const ICON = 130;
+const marks = cities.map((city) => {
+  const spot = SPOTS[city.city_id];
+  const dot = dots[city.city_id];
+  const art = LANDMARKS[city.city_id];
+  if (!spot || !dot || !art) throw new Error(`${city.city_id}: add its drawing and place to landmarks.ts, then rerun build-map-shapes.py`);
+  const row = rows.find((r) => r.cityId === city.city_id);
+  const label = mapLabel(row?.gapMonthly);
+  return { city, spot, dot, art, label, coverage: row?.coverage ?? 0, plate: Math.max(city.name.length * 15 + 28, 158) };
+});
+---
+
+<svg class="map" viewBox={shapes.viewBox.join(" ")} role="group" aria-label="Map of the 15 cities. Choose one to see its month.">
+  <defs>
+    {marks.map((m) => <g id={`art-${m.city.city_id}`}><rect width="100" height="100" fill="none" /><Fragment set:html={m.art} /></g>)}
+  </defs>
+  <g aria-hidden="true">
+    <rect class="map-sea" y={top} width={width} height={height} />
+    <path class="map-usa" d={shapes.usa} />
+    {shapes.provinces.map((d) => <path class="map-land" d={d} />)}
+    <path class="map-sea" d={shapes.lakes} />
+    {marks.map((m) => <path class="map-lead" d={`M${m.dot.join(" ")}L${m.spot.end.join(" ")}`} />)}
+    <g class="map-legend">
+      <rect x="40" y="1424" width="590" height="201" />
+      {[{ x: 66, covered: 0.55, lines: ["Pay covers", "part of it"] }, { x: 346, covered: 1, lines: ["Pay covers", "the month"] }].map((key) => (
+        <g transform={`translate(${key.x} 1470)`}>
+          <g transform="scale(1.1)">
+            <use class="mark-pale" href="#art-halifax" />
+            <use class="mark-ink" href="#art-halifax" style={`--covered:${key.covered}`} />
+          </g>
+          {key.lines.map((line, i) => <text x="122" y={56 + i * 34}>{line}</text>)}
+        </g>
+      ))}
+    </g>
+    {marks.map((m) => <circle class="map-dot" cx={m.dot[0]} cy={m.dot[1]} r="7" />)}
+  </g>
+  {marks.map((m) => (
+    <g
+      class="mark"
+      role="button"
+      tabindex="0"
+      data-city={m.city.city_id}
+      aria-pressed={m.city.city_id === selected ? "true" : "false"}
+      aria-label={`${m.city.name}, ${m.label}`}
+    >
+      <rect class="mark-hit" x={m.spot.x - 76} y={m.spot.y - ICON - 6} width="152" height={ICON + 48} />
+      <g transform={`translate(${m.spot.x - ICON / 2} ${m.spot.y - ICON}) scale(${ICON / 100})`}>
+        <g class="mark-art">
+          <use class="mark-pale" href={`#art-${m.city.city_id}`} />
+          <use class="mark-ink" href={`#art-${m.city.city_id}`} style={`--covered:${m.coverage}`} />
+        </g>
+      </g>
+      <rect class="mark-plate" x={m.spot.x - m.plate / 2} y={m.spot.y + 6} width={m.plate} height="68" />
+      <text class="mark-name" x={m.spot.x} y={m.spot.y + 34}>{m.city.name}</text>
+      <text class="mark-gap" x={m.spot.x} y={m.spot.y + 64}>{m.label}</text>
+    </g>
+  ))}
+</svg>

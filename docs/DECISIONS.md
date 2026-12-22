@@ -2,9 +2,9 @@
 
 Newest first. Format: date — decision — why — revisit if.
 
-- **2026-12-22 — Build files go in `/assets`, not `/_astro`.** *Why:* Vercel caches `/_astro` for a year, including a
-  404 returned while a deploy is switching over, which broke the calculator in a browser that hit it.
-  *Revisit if:* Vercel stops sending that header with 404s.
+- **2026-12-22 — Script and styles are inlined in each page.** *Why:* Vercel lets browsers keep build files for a
+  year, including a 404 returned while a deploy is switching over, which broke the calculator in a browser
+  that hit it. Moving them out of `/_astro` did not change the header. *Revisit if:* the script grows a lot.
 - **2026-12-22 — One page for the calculator, map and city table; `/compare` redirects to it.** *Why:* the
   two pages asked the same questions, and the map is more useful beside the inputs that change it.
   *Revisit if:* the page needs much more than this.

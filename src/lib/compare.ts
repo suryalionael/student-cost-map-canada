@@ -39,6 +39,8 @@ export interface CompareRow {
   incomeMonthly: number;
   gapMonthly: number;
   breakEvenHours: number;
+  /** Share of the month's costs that the income pays for, 0 to 1. */
+  coverage: number;
 }
 
 export interface MissingCity {
@@ -51,7 +53,12 @@ export interface CompareResult {
   rows: CompareRow[];
   missing: MissingCity[];
   warnings: Warning[];
-  maxAbsGap: number;
+  /** Cities where the income pays for the whole month. */
+  coveredCount: number;
+}
+
+export function coverage(income: number, costs: number): number {
+  return costs <= 0 ? 1 : Math.min(1, Math.max(0, income / costs));
 }
 
 export function compareCities(
@@ -66,7 +73,7 @@ export function compareCities(
   let warningsCaptured = false;
 
   for (const city of cities) {
-    const outcome = compute({ cityId: city.city_id, ...scenario }, figures, cities, asOf);
+    const outcome = compute({ ...scenario, cityId: city.city_id }, figures, cities, asOf);
     if (!outcome.ok) {
       missing.push({ cityId: city.city_id, name: city.name, missing: outcome.missing });
       continue;
@@ -89,6 +96,7 @@ export function compareCities(
       incomeMonthly: outcome.result.incomeMonthly,
       gapMonthly: outcome.result.gapMonthly,
       breakEvenHours: outcome.result.breakEvenHours,
+      coverage: coverage(outcome.result.incomeMonthly, outcome.result.costsMonthly),
     });
   }
 
@@ -98,7 +106,7 @@ export function compareCities(
     rows,
     missing,
     warnings,
-    maxAbsGap: rows.reduce((max, row) => Math.max(max, Math.abs(row.gapMonthly)), 0),
+    coveredCount: rows.filter((row) => row.gapMonthly >= 0).length,
   };
 }
 
@@ -116,24 +124,4 @@ export function sortCompareRows(rows: CompareRow[], key: CompareSortKey, directi
     if (cmp !== 0) return cmp * factor;
     return a.name.localeCompare(b.name, "en-CA");
   });
-}
-
-const SHORTFALL = { r: 0xd5, g: 0x5e, b: 0x00 };
-const SURPLUS = { r: 0x00, g: 0x72, b: 0xb2 };
-const NEUTRAL = { r: 0xe6, g: 0xe6, b: 0xe6 };
-
-function toHex(value: number): string {
-  return value.toString(16).padStart(2, "0");
-}
-
-function mix(from: { r: number; g: number; b: number }, to: { r: number; g: number; b: number }, t: number): string {
-  const channel = (a: number, b: number) => Math.round(a + (b - a) * t);
-  return `#${toHex(channel(from.r, to.r))}${toHex(channel(from.g, to.g))}${toHex(channel(from.b, to.b))}`;
-}
-
-/** Diverging colour: vermillion for a shortfall, blue for a surplus, neutral at 0 (Okabe-Ito, colour-blind safe). */
-export function divergingColor(gapMonthly: number, maxAbsGap: number): string {
-  if (gapMonthly === 0 || maxAbsGap <= 0) return mix(NEUTRAL, NEUTRAL, 0);
-  const t = Math.max(-1, Math.min(1, gapMonthly / maxAbsGap));
-  return t < 0 ? mix(NEUTRAL, SHORTFALL, -t) : mix(NEUTRAL, SURPLUS, t);
 }

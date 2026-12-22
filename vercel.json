@@ -3,6 +3,7 @@
   "framework": "astro",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "redirects": [{ "source": "/compare", "destination": "/", "permanent": false }],
   "headers": [
     {
       "source": "/(.*)",

@@ -14,6 +14,6 @@ The provenance test fails once any `retrieved_date` is more than 400 days old, s
 - [ ] Remove rows older than two periods (keep git history as the archive).
 - [ ] `npm test` is green, and the coverage test passes.
 - [ ] Spot-check five random rows against their `source_url` by hand.
-- [ ] Update the "Survey month" line in `docs/methodology.md`.
+- [ ] Update the survey month in `docs/methodology.md`.
 - [ ] Merge, confirm the Vercel deploy, and check that `/methodology` shows the new dates.
 - [ ] Close the source-watcher issues for this cycle (phase 2).

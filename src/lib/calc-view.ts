@@ -27,6 +27,7 @@ export function renderWarnings(warnings: Warning[]): string {
 }
 
 export interface CalculatorHtml {
+  headline: string;
   warningsHtml: string;
   resultHtml: string;
 }
@@ -54,12 +55,29 @@ export function formatMoney(value: number, cents = true): string {
   return `${sign}$${groupThousands(whole)}${fraction ? `.${fraction}` : ""}`;
 }
 
-export function gapSentence(gapMonthly: number): string {
+function isBreakEven(gapMonthly: number): boolean {
+  return Math.round(Math.abs(gapMonthly)) === 0;
+}
+
+export function gapSentence(gapMonthly: number, cityName: string): string {
   const amount = formatMoney(Math.abs(gapMonthly), false);
-  if (Number(amount.replace(/[$,]/g, "")) === 0) return "You'd break even each month.";
+  if (isBreakEven(gapMonthly)) return `You'd break even in ${cityName}`;
   return gapMonthly < 0
-    ? `You'd be ${amount} short each month.`
-    : `You'd have ${amount} left each month.`;
+    ? `You'd be ${amount} short each month in ${cityName}`
+    : `You'd have ${amount} left each month in ${cityName}`;
+}
+
+/** The same result, short enough for a label on the map. */
+export function mapLabel(gapMonthly: number | undefined): string {
+  if (gapMonthly === undefined) return "no data yet";
+  if (isBreakEven(gapMonthly)) return "breaks even";
+  return `${formatMoney(Math.abs(gapMonthly), false)} ${gapMonthly < 0 ? "short" : "left"}`;
+}
+
+export function coveredSentence(hours: number, covered: number, total: number): string {
+  const week = `${hours} ${hours === 1 ? "hour" : "hours"} a week`;
+  if (covered === 0) return `${week} doesn't cover any of these cities`;
+  return covered === total ? `${week} covers all ${total} cities` : `${week} covers ${covered} of ${total} cities`;
 }
 
 export function formatFigureValue(figure: Figure): string {
@@ -84,7 +102,7 @@ export function formatFigureValue(figure: Figure): string {
 export function renderWarning(warning: Warning): string {
   const text = escapeHtml(warning.message).replace(
     /https:\/\/[^\s<)]+/g,
-    (url) => `<a href="${url}" rel="noopener">${url}</a>`,
+    (url) => `<a href="${url}" rel="noopener">${new URL(url).hostname.replace(/^www\./, "")}</a>`,
   );
   const kind = warning.kind.replace("_", "-");
   return `<p class="warning warning-${kind}">${text}</p>`;
@@ -92,15 +110,25 @@ export function renderWarning(warning: Warning): string {
 
 function sourceItem(figure: Figure): string {
   const parts = [
-    `<span class="src-title">${escapeHtml(figure.source_name)}</span> — ${escapeHtml(formatFigureValue(figure))}.`,
-    `Retrieved ${escapeHtml(figure.retrieved_date)}, effective ${escapeHtml(figure.effective_date)}.`,
-    `<a href="${escapeHtml(figure.source_url)}" rel="noopener">${escapeHtml(figure.source_url)}</a>`,
+    `<a href="${escapeHtml(figure.source_url)}" rel="noopener">${escapeHtml(figure.source_name)}</a>`,
+    `<span>${escapeHtml(formatFigureValue(figure))}. Effective ${escapeHtml(figure.effective_date)}, retrieved ${escapeHtml(figure.retrieved_date)}.</span>`,
     `<span class="locator">${escapeHtml(figure.source_locator)}</span>`,
   ];
   if (figure.notes.trim() !== "") {
     parts.push(`<span class="notes">${escapeHtml(figure.notes)}</span>`);
   }
   return parts.join(" ");
+}
+
+/** Pay and costs drawn to one scale. The table under it has the same numbers. */
+function renderBars(result: Result): string {
+  const longest = Math.max(result.incomeMonthly, result.costsMonthly, 1);
+  const part = (kind: string, value: number): string =>
+    value > 0 ? `<i class="bar-${kind}" style="width:${((value / longest) * 100).toFixed(2)}%"></i>` : "";
+  return `<div class="bars" aria-hidden="true">
+  <span>Pay</span><div>${part("pay", result.incomeMonthly)}</div>
+  <span>Costs</span><div>${part("rent", result.rentMonthly)}${part("transit", result.transitMonthly)}${part("other", result.otherMonthly)}</div>
+</div>`;
 }
 
 function isIncludedInFees(figure: Figure): boolean {
@@ -120,21 +148,15 @@ function renderResult(result: Result, scenario: Scenario, city: City, figures: F
   }
   const numberById = new Map(sources.map((f, i) => [f.id, i + 1]));
 
-  const fn = (ids: string[]): string => {
-    const links = ids
-      .map((id) => {
-        const n = numberById.get(id);
-        return n === undefined ? "" : `<a href="#src-${id}" aria-label="Source ${n}">[${n}]</a>`;
-      })
-      .filter((link) => link !== "");
-    return links.length === 0 ? "" : `<sup class="fn">${links.join(" ")}</sup>`;
+  const fn = (id: string): string => {
+    const n = numberById.get(id);
+    return `<sup class="fn"><a href="#src-${id}" aria-label="Source ${n}">${n}</a></sup>`;
   };
 
   const wage = sources.find((f) => f.metric === "min_wage_hourly");
   const rent = sources.find((f) => f.metric.startsWith("rent_"));
   const transit = sources.find((f) => f.metric === "transit_student_pass");
   if (!wage || !rent || !transit) throw new Error("computed result is missing one of its source figures");
-  const dataIds = [wage.id, rent.id, transit.id];
 
   const estimateWarning = result.warnings.find((w) => w.kind === "estimate");
   const badge =
@@ -150,23 +172,21 @@ function renderResult(result: Result, scenario: Scenario, city: City, figures: F
     transitNoteParts.length > 0 ? ` <span class="note">${escapeHtml(transitNoteParts.join(". "))}.</span>` : "";
 
   const rows = [
-    `<tr><th scope="row">Gross income <span class="note">Before tax, CPP and EI.</span></th><td>${formatMoney(result.incomeMonthly)}${fn([wage.id])}</td></tr>`,
-    `<tr><th scope="row">Rent — ${escapeHtml(HOUSING_LABELS[scenario.housing])}${badge}</th><td>${formatMoney(result.rentMonthly)}${fn([rent.id])}</td></tr>`,
-    `<tr><th scope="row">Transit — student pass${transitNote}</th><td>${formatMoney(result.transitMonthly)}${fn([transit.id])}</td></tr>`,
-    `<tr><th scope="row">Other monthly costs <span class="note">You entered this</span></th><td>${formatMoney(result.otherMonthly)}</td></tr>`,
-    `<tr class="total"><th scope="row">Total costs</th><td>${formatMoney(result.costsMonthly)}${fn([rent.id, transit.id])}</td></tr>`,
-    `<tr><th scope="row">Monthly gap <span class="note">Income minus total costs</span></th><td>${formatMoney(result.gapMonthly)}${fn(dataIds)}</td></tr>`,
+    `<tr><th scope="row">Gross income <span class="note">Before tax, CPP and EI.</span></th><td>${formatMoney(result.incomeMonthly)}${fn(wage.id)}</td></tr>`,
+    `<tr><th scope="row">Rent <span class="note">${escapeHtml(HOUSING_LABELS[scenario.housing])}</span>${badge}</th><td>${formatMoney(result.rentMonthly)}${fn(rent.id)}</td></tr>`,
+    `<tr><th scope="row">Student transit pass${transitNote}</th><td>${formatMoney(result.transitMonthly)}${fn(transit.id)}</td></tr>`,
+    `<tr><th scope="row">Other costs <span class="note">You entered this.</span></th><td>${formatMoney(result.otherMonthly)}</td></tr>`,
+    `<tr class="total"><th scope="row">Total costs</th><td>${formatMoney(result.costsMonthly)}</td></tr>`,
+    `<tr><th scope="row">Monthly gap <span class="note">Income minus total costs</span></th><td>${formatMoney(result.gapMonthly)}</td></tr>`,
   ].join("");
 
   const table = `<table class="breakdown">
-  <caption>Monthly budget (CAD)</caption>
-  <thead><tr><th scope="col">Item</th><th scope="col">Amount</th></tr></thead>
+  <caption class="visually-hidden">Monthly budget (CAD)</caption>
+  <thead class="visually-hidden"><tr><th scope="col">Item</th><th scope="col">Amount</th></tr></thead>
   <tbody>${rows}</tbody>
 </table>`;
 
-  const headline = `<p class="gap-sentence">${escapeHtml(gapSentence(result.gapMonthly))}${fn(dataIds)}</p>`;
-
-  const breakEven = `<p class="breakeven">Hours to break even: <strong>${result.breakEvenHours.toFixed(1)} h/week</strong>${fn(dataIds)} <span class="note">At the minimum wage, the hours per week needed to cover total costs.</span></p>`;
+  const breakEven = `<p class="breakeven">You need <strong>${result.breakEvenHours.toFixed(1)} hours a week</strong> at minimum wage to break even.</p>`;
 
   const sourcesHtml = `<section class="sources" aria-labelledby="sources-heading">
   <h3 id="sources-heading">Sources</h3>
@@ -174,8 +194,9 @@ function renderResult(result: Result, scenario: Scenario, city: City, figures: F
 </section>`;
 
   return {
+    headline: gapSentence(result.gapMonthly, city.name),
     warningsHtml: renderWarnings(result.warnings),
-    resultHtml: [headline, table, breakEven, sourcesHtml].join("\n"),
+    resultHtml: [renderBars(result), breakEven, table, sourcesHtml].join("\n"),
   };
 }
 
@@ -188,7 +209,7 @@ export function renderCalculator(scenario: Scenario, figures: Figure[], cities: 
     const resultHtml = outcome.missing
       .map((m) => `<p class="missing">We don't have ${escapeHtml(METRIC_LABELS[m])} for ${escapeHtml(city.name)} yet.</p>`)
       .join("");
-    return { warningsHtml: "", resultHtml };
+    return { headline: `We can't work out ${city.name} yet`, warningsHtml: "", resultHtml };
   }
   return renderResult(outcome.result, scenario, city, figures);
 }

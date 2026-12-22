@@ -6,14 +6,13 @@ interface Props {
   description?: string;
 }
 
-const { title, description = "Rent, student transit and minimum wage across 15 Canadian student cities, with every figure sourced and dated." } = Astro.props;
-// The build writes /compare/ but links and visitors use /compare.
+const { title, description = "Rent, student transit and minimum wage across 15 Canadian student cities, on one map, with every figure sourced and dated." } = Astro.props;
+// The build writes /methodology/ but links and visitors use /methodology.
 const path = Astro.url.pathname.replace(/(.)\/$/, "$1");
 const fullTitle = `${title} — Student Cost Map Canada`;
 const canonical = new URL(path, Astro.site);
 const links = [
   { href: "/", label: "Calculator" },
-  { href: "/compare", label: "Compare cities" },
   { href: "/methodology", label: "Methodology" },
 ];
 ---
@@ -26,6 +25,7 @@ const links = [
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
+    <link rel="preload" href="/fonts/overpass-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content={fullTitle} />
@@ -35,7 +35,7 @@ const links = [
   <body>
     <a class="skip-link" href="#main">Skip to main content</a>
     <header class="site-header">
-      <p class="site-title">Student Cost Map Canada</p>
+      <a class="site-title" href="/">Student Cost Map Canada</a>
       <nav aria-label="Main">
         <ul>
           {links.map((link) => (
@@ -52,7 +52,7 @@ const links = [
       <slot />
     </main>
     <footer class="site-footer">
-      <p>Figures carry their source and retrieval date. Gross income, before tax.</p>
+      <p>Every figure has <a href="/methodology#all-figures">a source and a date</a>. Map shapes from Natural Earth.</p>
     </footer>
   </body>
 </html>

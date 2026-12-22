@@ -1,37 +1,27 @@
 ---
 import Layout from "../layouts/Layout.astro";
-import Methodology from "../../docs/methodology.md";
+import Notes from "../../docs/methodology.md";
 import { loadValidated } from "../lib/calc";
-import { groupFigures, lastRetrievedDate, renderFigureGroups } from "../lib/methodology";
+import { formatDate, groupFigures, lastRetrievedDate, renderFigureGroups, renderWorkedExample } from "../lib/methodology";
+import { DEFAULT_SCENARIO } from "../lib/scenario-url";
 import { REFRESH_CHECKLIST_URL } from "../lib/site";
 
 const { cities, figures } = loadValidated();
-const groups = groupFigures(figures, cities);
-const figuresHtml = renderFigureGroups(groups, cities);
-const lastRefresh = lastRetrievedDate(figures);
+const checked = lastRetrievedDate(figures);
 ---
 
-<Layout
-  title="Methodology"
-  description="How the student cost calculator works, what it leaves out, and the source for every figure."
->
-  <div class="prose">
-    <Methodology />
+<Layout title="Methodology" description="How the calculator works, what it leaves out, and the source for every figure.">
+  <div class="method">
+    <h1>How the numbers work</h1>
+    <p class="basis">Pay for the month, minus rent and a student transit pass. Here it is for Toronto:</p>
+    <Fragment set:html={renderWorkedExample(DEFAULT_SCENARIO, figures, cities, new Date())} />
+    <div class="notes"><Notes /></div>
+
+    <h2 id="all-figures">Every figure and its source</h2>
+    <p>
+      All {figures.length} figures were copied from official pages, last checked on <time datetime={checked}>{formatDate(checked)}</time>.
+      They are reviewed once a year with <a href={REFRESH_CHECKLIST_URL}>this checklist</a>.
+    </p>
+    <Fragment set:html={renderFigureGroups(groupFigures(figures, cities), cities)} />
   </div>
-
-  <p class="last-refresh">
-    Last data refresh: <time datetime={lastRefresh}>{lastRefresh}</time>. {figures.length} figures in the table below.
-  </p>
-  <p>
-    <a href={REFRESH_CHECKLIST_URL}>Yearly refresh checklist</a> (GitHub) — the steps followed to update every figure.
-  </p>
-
-  <h2 id="all-figures">Every figure and its source</h2>
-  <p>
-    Each row is one line of <code>data/figures.csv</code>, grouped by metric. The
-    <span class="badge">estimate</span> column marks a stored value that is itself an estimate; the
-    app's own estimates (such as half of a two-bedroom rent) are computed in code and are not stored
-    as figures.
-  </p>
-  <div set:html={figuresHtml}></div>
 </Layout>

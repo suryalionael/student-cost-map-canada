@@ -7,7 +7,10 @@ interface Props {
 }
 
 const { title, description = "Rent, student transit and minimum wage across 15 Canadian student cities, with every figure sourced and dated." } = Astro.props;
-const path = Astro.url.pathname;
+// The build writes /compare/ but links and visitors use /compare.
+const path = Astro.url.pathname.replace(/(.)\/$/, "$1");
+const fullTitle = `${title} — Student Cost Map Canada`;
+const canonical = new URL(path, Astro.site);
 const links = [
   { href: "/", label: "Calculator" },
   { href: "/compare", label: "Compare cities" },
@@ -20,8 +23,14 @@ const links = [
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{title} — Student Cost Map Canada</title>
+    <title>{fullTitle}</title>
     <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to main content</a>

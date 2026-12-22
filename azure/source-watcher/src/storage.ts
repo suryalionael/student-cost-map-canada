@@ -5,7 +5,8 @@ import type { CheckRecord } from "./lib/diff.js";
 import type { CheckStore } from "./lib/watcher.js";
 
 export const TABLE_NAME = "sourceChecks";
-const PARTITION_KEY = "source";
+// Hashes of visible text. Rows under the old "source" key hold raw-HTML hashes and are never compared.
+const PARTITION_KEY = "source-text";
 
 function rowKeyFor(url: string): string {
   // Table keys cannot contain / \ # ?, so the URL is hashed; the full URL is kept in a column.

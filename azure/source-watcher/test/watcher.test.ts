@@ -28,19 +28,25 @@ class MemoryStore implements CheckStore {
 
 class FakeTracker implements IssueTracker {
   readonly created: NewIssue[] = [];
-  readonly updated: { number: number; body: string }[] = [];
+  readonly comments: { number: number; body: string }[] = [];
   open: IssueRef | null = null;
+  expiresAt: Date | null = null;
+  rejects = false;
   private nextNumber = 100;
 
   async findOpenIssue(): Promise<IssueRef | null> {
     return this.open;
   }
   async createIssue(issue: NewIssue): Promise<IssueRef> {
+    if (this.rejects) throw new Error("HTTP 401");
     this.created.push(issue);
     return { number: ++this.nextNumber };
   }
-  async updateIssue(number: number, update: { body: string }): Promise<void> {
-    this.updated.push({ number, body: update.body });
+  async commentOnIssue(number: number, body: string): Promise<void> {
+    this.comments.push({ number, body });
+  }
+  tokenExpiresAt(): Date | null {
+    return this.expiresAt;
   }
 }
 
@@ -57,12 +63,17 @@ function fakeFetcher(
   };
 }
 
-function run(responses: Record<string, FetchResult | Error>, previous: CheckRecord[] = [], timeoutMs?: number) {
+function run(
+  responses: Record<string, FetchResult | Error>,
+  previous: CheckRecord[] = [],
+  timeoutMs?: number,
+  csv = CSV,
+  tracker = new FakeTracker(),
+) {
   const store = new MemoryStore(previous);
-  const tracker = new FakeTracker();
   const seen: { url: string; timeoutMs: number }[] = [];
   const deps = { fetcher: fakeFetcher(responses, seen), store, tracker, now: () => NOW, ...(timeoutMs ? { timeoutMs } : {}) };
-  return { promise: runWatcher(CSV, deps), store, tracker, seen };
+  return { promise: runWatcher(csv, deps), store, tracker, seen };
 }
 
 const okA: FetchResult = { status: 200, body: "<html>A v1</html>" };
@@ -78,7 +89,7 @@ describe("runWatcher", () => {
     expect(result.issue).toEqual({ action: "none" });
     expect(result.changes.map((c) => c.kind)).toEqual(["baseline", "baseline"]);
     expect(tracker.created).toEqual([]);
-    expect(tracker.updated).toEqual([]);
+    expect(tracker.comments).toEqual([]);
 
     const saved = store.saved[0]!;
     expect(saved).toHaveLength(2);
@@ -102,7 +113,7 @@ describe("runWatcher", () => {
     expect(result.changes).toEqual([]);
     expect(result.issue).toEqual({ action: "none" });
     expect(tracker.created).toEqual([]);
-    expect(tracker.updated).toEqual([]);
+    expect(tracker.comments).toEqual([]);
   });
 
   it("opens one issue listing the affected figure ids when content changes", async () => {
@@ -137,22 +148,23 @@ describe("runWatcher", () => {
     expect(tracker.created[0]!.body).toContain("`fig-b`");
   });
 
-  it("updates the existing open issue instead of creating a second one", async () => {
+  it("comments on the open issue instead of creating a second one", async () => {
     const first = await run({ [URL_A]: okA, [URL_B]: okB }).promise;
     const previous: CheckRecord[] = [
       { url: URL_A, checkedAt: "2026-12-21T09:00:00.000Z", httpStatus: 200, sha256: first.changes[0]!.sha256 },
       { url: URL_B, checkedAt: "2026-12-21T09:00:00.000Z", httpStatus: 200, sha256: first.changes[1]!.sha256 },
     ];
-    const { promise, tracker } = run({ [URL_A]: okA, [URL_B]: { status: 500, body: "" } }, previous);
+    const tracker = new FakeTracker();
     tracker.open = { number: 7 };
+    const { promise } = run({ [URL_A]: okA, [URL_B]: { status: 500, body: "" } }, previous, undefined, CSV, tracker);
 
     const result = await promise;
-    expect(result.issue).toEqual({ action: "updated", number: 7 });
+    expect(result.issue).toEqual({ action: "commented", number: 7 });
     expect(tracker.created).toEqual([]);
-    expect(tracker.updated).toHaveLength(1);
-    expect(tracker.updated[0]!.number).toBe(7);
-    expect(tracker.updated[0]!.body).toContain("HTTP 500");
-    expect(tracker.updated[0]!.body).toContain("`fig-b`");
+    expect(tracker.comments).toHaveLength(1);
+    expect(tracker.comments[0]!.number).toBe(7);
+    expect(tracker.comments[0]!.body).toContain("HTTP 500");
+    expect(tracker.comments[0]!.body).toContain("`fig-b`");
   });
 
   it("puts several problems from one run into a single issue", async () => {
@@ -192,5 +204,68 @@ describe("runWatcher", () => {
     const { promise, seen } = run({ [URL_A]: okA, [URL_B]: okB }, [], 5000);
     await promise;
     expect(seen.map((s) => s.timeoutMs)).toEqual([5000, 5000]);
+  });
+
+  it("keeps the old hashes when the report fails, so the change is found again", async () => {
+    const tracker = new FakeTracker();
+    tracker.rejects = true;
+    const previous = [{ url: URL_A, checkedAt: "2026-12-21T09:00:00.000Z", httpStatus: 200, sha256: "old" }];
+    const { promise, store } = run({ [URL_A]: okA, [URL_B]: okB }, previous, undefined, CSV, tracker);
+
+    await expect(promise).rejects.toThrow("HTTP 401");
+    expect(store.saved).toEqual([]);
+  });
+
+  it("keeps the last good hash through a failed fetch", async () => {
+    const previous = [{ url: URL_A, checkedAt: "2026-12-21T09:00:00.000Z", httpStatus: 200, sha256: "good" }];
+    const { promise, store } = run({ [URL_A]: { status: 500, body: "" }, [URL_B]: okB }, previous);
+    await promise;
+    expect(store.saved[0]!.find((r) => r.url === URL_A)).toMatchObject({ httpStatus: 500, sha256: "good" });
+  });
+
+  it("says which figures disappeared from a changed page", async () => {
+    const csv = ["id,value,source_url", `wage,16.60,${URL_A}`, `rent,1472,${URL_A}`].join("\n");
+    const previous = [{ url: URL_A, checkedAt: "2026-12-21T09:00:00.000Z", httpStatus: 200, sha256: "old" }];
+    const { promise, tracker } = run(
+      { [URL_A]: { status: 200, body: "<p>Wage $17.10, rent 1,472</p>" } }, previous, undefined, csv,
+    );
+    await promise;
+    expect(tracker.created[0]!.body).toContain("**Value no longer on the page: `wage`**");
+  });
+
+  it("warns once the token has under 30 days left, even with no other problem", async () => {
+    const soon = new FakeTracker();
+    soon.expiresAt = new Date("2027-01-20T00:00:00Z");
+    await run({ [URL_A]: okA, [URL_B]: okB }, [], undefined, CSV, soon).promise;
+    expect(soon.created[0]!.body).toContain("### Renew the GitHub token");
+
+    const later = new FakeTracker();
+    later.expiresAt = new Date("2027-03-21T00:00:00Z");
+    await run({ [URL_A]: okA, [URL_B]: okB }, [], undefined, CSV, later).promise;
+    expect(later.created).toEqual([]);
+  });
+
+  describe("sites that block the watcher", () => {
+    const blocked = "https://www.ualberta.ca/fees.html";
+    const runBlocked = (status: number, retrieved: string) =>
+      run({ [blocked]: { status, body: "" } }, [], undefined, `id,value,source_url,retrieved_date\npass,182.50,${blocked},${retrieved}`);
+
+    it("stays quiet about a 403 while the figure was checked recently", async () => {
+      const { promise, tracker } = runBlocked(403, "2026-12-21");
+      expect((await promise).issue).toEqual({ action: "none" });
+      expect(tracker.created).toEqual([]);
+    });
+
+    it.each(["2026-09-01", ""])("asks for a check by hand when retrieved_date is %j", async (retrieved) => {
+      const { promise, tracker } = runBlocked(403, retrieved);
+      await promise;
+      expect(tracker.created[0]!.body).toContain("### Check by hand");
+    });
+
+    it("still reports a page that is gone", async () => {
+      const { promise, tracker } = runBlocked(404, "2026-12-21");
+      await promise;
+      expect(tracker.created[0]!.body).toContain("Fetch failed (HTTP 404)");
+    });
   });
 });

@@ -2,6 +2,12 @@
 
 Newest first. Format: date — decision — why — revisit if.
 
+- **2026-12-22 — The watcher hashes visible text, not raw HTML.** *Why:* fetching every source twice within
+  minutes, 7 readable pages had different HTML and none had different text, so raw hashes would have
+  raised false alarms every week. *Revisit if:* a source renders its figures with JavaScript.
+- **2026-12-22 — Sites that block bots are checked by hand every 90 days.** *Why:* a weekly 403 says nothing
+  about the figure, and we don't disguise the watcher to get around a block. *Revisit if:* the list
+  grows past a few sites.
 - **2026-12-21 — Vercel for the site, Azure for the data-ops side.** Static Astro site on Vercel Hobby
   (free, Git-connected previews). Azure hosts the phase-2 source watcher (Functions + Table Storage).
   *Why:* the site needs no server; Azure is used where it adds something, watching sources, and the

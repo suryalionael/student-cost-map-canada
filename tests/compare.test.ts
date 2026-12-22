@@ -123,6 +123,11 @@ describe("compare-view", () => {
     expect(asc).toContain('<th scope="col" aria-sort="ascending"><button type="button" data-sort="name">');
   });
 
+  it("links to the calculator with the same inputs", () => {
+    const html = renderCompareTable(rows, "gapMonthly", "desc", { ...base, hoursPerWeek: 24, housing: "one_bedroom" });
+    expect(html).toContain('<a href="/?city=toronto&amp;hours=24&amp;housing=one_bedroom">Toronto</a>');
+  });
+
   it("renders the missing-cities list only when something is missing", () => {
     expect(renderMissingCities(result)).toBe("");
     const noTransit = compareCities(base, figures.filter((f) => f.metric !== "transit_student_pass"), cities, asOf);
@@ -137,5 +142,15 @@ describe("compare-view", () => {
     expect(popup).toContain("<strong>Toronto</strong>");
     expect(popup).toContain("short each month.");
     expect(popup).toContain('href="/?city=toronto"');
+  });
+});
+
+describe("Calgary's pass price", () => {
+  const calgaryTransit = (day: string) =>
+    compareCities(base, figures, cities, new Date(day)).rows.find((row) => row.cityId === "calgary")!.transitMonthly;
+
+  it("moves to the winter rate on January 1, 2027", () => {
+    expect(calgaryTransit("2026-12-31T12:00:00Z")).toBe(175 / 4);
+    expect(calgaryTransit("2027-01-01T12:00:00Z")).toBe(180.25 / 4);
   });
 });

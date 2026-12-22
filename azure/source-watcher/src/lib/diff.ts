@@ -5,11 +5,11 @@ export interface CheckRecord {
   checkedAt: string;
   /** HTTP status of the response; 0 when the request failed or timed out. */
   httpStatus: number;
-  /** sha256 of the normalized body when httpStatus is 200, otherwise "". */
+  /** sha256 of the visible text at the last HTTP 200, "" if there hasn't been one. */
   sha256: string;
 }
 
-export type ChangeKind = "http-error" | "content-changed" | "recovered" | "baseline";
+export type ChangeKind = "http-error" | "content-changed" | "manual-check" | "recovered" | "baseline";
 
 export interface Change {
   url: string;
@@ -25,7 +25,8 @@ export interface Change {
  *
  * - A non-200 result is always an `http-error` (a source that stays broken keeps its issue open).
  * - A 200 whose hash differs from last week's 200 is `content-changed`.
- * - A 200 after last week's failure is `recovered` (informational, not a problem).
+ * - A 200 after last week's failure is `recovered` (informational, not a problem), unless the text
+ *   differs from the last 200 before the failure, which is `content-changed`.
  * - A URL with no previous record is a `baseline` (first run is silent).
  * - An unchanged 200 is omitted.
  */
@@ -46,17 +47,17 @@ export function diffChecks(previous: CheckRecord[], current: CheckRecord[]): Cha
       changes.push({ ...base, kind: "http-error" });
     } else if (!prev) {
       changes.push({ ...base, kind: "baseline" });
+    } else if (prev.sha256 !== "" && prev.sha256 !== cur.sha256) {
+      changes.push({ ...base, kind: "content-changed" });
     } else if (prev.httpStatus !== 200) {
       changes.push({ ...base, kind: "recovered" });
-    } else if (prev.sha256 !== cur.sha256) {
-      changes.push({ ...base, kind: "content-changed" });
     }
   }
   return changes;
 }
 
-export type ProblemChange = Change & { kind: "http-error" | "content-changed" };
+export type ProblemChange = Change & { kind: "http-error" | "content-changed" | "manual-check" };
 
 export function isProblem(change: Change): change is ProblemChange {
-  return change.kind === "http-error" || change.kind === "content-changed";
+  return change.kind === "http-error" || change.kind === "content-changed" || change.kind === "manual-check";
 }

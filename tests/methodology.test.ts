@@ -16,7 +16,7 @@ describe("groupFigures", () => {
       "min_wage_hourly",
       "work_cap_hours_week",
     ]);
-    expect(groups.map((g) => g.figures.length)).toEqual([15, 15, 15, 15, 7, 1]);
+    expect(groups.map((g) => g.figures.length)).toEqual([15, 15, 15, 16, 7, 1]);
     const ids = groups.flatMap((g) => g.figures.map((f) => f.id));
     expect(ids).toHaveLength(figures.length);
     expect(new Set(ids).size).toBe(figures.length);
@@ -34,7 +34,7 @@ describe("groupFigures", () => {
 
 describe("lastRetrievedDate", () => {
   it("returns the latest retrieved date", () => {
-    expect(lastRetrievedDate(figures)).toBe("2026-12-21");
+    expect(lastRetrievedDate(figures)).toBe("2026-12-22");
   });
 
   it("handles empty input and out-of-order dates", () => {

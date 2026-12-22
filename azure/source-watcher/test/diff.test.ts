@@ -43,6 +43,12 @@ describe("diffChecks", () => {
     expect(changes.filter(isProblem)).toEqual([]);
   });
 
+  it("flags a page that changed while it was failing", () => {
+    const failing: CheckRecord = { ...record("https://a.test", 500), sha256: "old" };
+    expect(diffChecks([failing], [record("https://a.test", 200, "new")])[0]!.kind).toBe("content-changed");
+    expect(diffChecks([failing], [record("https://a.test", 200, "old")])[0]!.kind).toBe("recovered");
+  });
+
   it("handles a mixed set of sources", () => {
     const previous = [record("https://same.test"), record("https://changed.test", 200, "old"), record("https://down.test", 500)];
     const current = [

@@ -11,6 +11,8 @@ interface GitHubIssue {
 
 /** GitHub REST issues API behind the IssueTracker interface. */
 export class GitHubIssueTracker implements IssueTracker {
+  private expiresAt: Date | null = null;
+
   constructor(
     private readonly token: string,
     private readonly repo: string,
@@ -33,6 +35,8 @@ export class GitHubIssueTracker implements IssueTracker {
       ...init,
       headers: { ...this.headers(), ...(init.headers as Record<string, string> | undefined) },
     });
+    const expiry = new Date(response.headers.get("github-authentication-token-expiration") ?? "");
+    if (!Number.isNaN(expiry.getTime())) this.expiresAt = expiry;
     if (!response.ok) {
       const detail = await response.text().catch(() => "");
       throw new Error(`GitHub ${init.method ?? "GET"} ${path} failed: HTTP ${response.status} ${detail.slice(0, 200)}`);
@@ -55,10 +59,14 @@ export class GitHubIssueTracker implements IssueTracker {
     return { number: created.number };
   }
 
-  async updateIssue(number: number, update: { body: string }): Promise<void> {
-    await this.request(`/repos/${this.repo}/issues/${number}`, {
-      method: "PATCH",
-      body: JSON.stringify({ body: update.body }),
+  async commentOnIssue(number: number, body: string): Promise<void> {
+    await this.request(`/repos/${this.repo}/issues/${number}/comments`, {
+      method: "POST",
+      body: JSON.stringify({ body }),
     });
+  }
+
+  tokenExpiresAt(): Date | null {
+    return this.expiresAt;
   }
 }

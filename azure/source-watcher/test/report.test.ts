@@ -45,6 +45,18 @@ describe("renderIssueBody", () => {
     expect(body).not.toContain("### Changed pages");
   });
 
+  it("names the figures whose value left the page", () => {
+    const body = renderIssueBody([problem({ figureIds: ["fig-a", "fig-b"], valuesNotFound: ["fig-b"] })], checkedAt);
+    expect(body).toContain("**Value no longer on the page: `fig-b`**");
+  });
+
+  it("can report an expiring token on its own", () => {
+    const body = renderIssueBody([], checkedAt, new Date("2027-01-10T20:38:23Z"));
+    expect(body).toContain("### Renew the GitHub token");
+    expect(body).toContain("2027-01-10");
+    expect(body).not.toContain("source_locator");
+  });
+
   it("omits the fetch-failures section when nothing failed", () => {
     const body = renderIssueBody([problem({})], checkedAt);
     expect(body).not.toContain("### Fetch failures");

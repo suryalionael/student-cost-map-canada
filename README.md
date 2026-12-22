@@ -22,9 +22,9 @@ Data: `data/figures.csv`. Each row carries `source_url`, `source_locator` and `r
 ## Source watcher (Azure, phase 2)
 
 The built site never calls Azure. A weekly timer-triggered Azure Function checks every distinct
-`source_url` in `data/figures.csv`, stores the status and content hash in Azure Table Storage, and
-opens or updates a single GitHub issue labelled `source-changed` when a page fails to load or its
-normalized hash changes. It is a prompt for a human check, not an automatic data update. Design:
+`source_url` in `data/figures.csv`, stores the status and a hash of the visible text in Azure Table
+Storage, and opens or comments on a single GitHub issue labelled `source-changed` when a page fails to
+load or its text changes. It is a prompt for a human check, not an automatic data update. Design:
 [docs/azure.md](docs/azure.md).
 
 The function has its own package and tests in `azure/source-watcher`:

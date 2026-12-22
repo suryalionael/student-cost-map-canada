@@ -15,6 +15,7 @@ Dependencies are in each file. Fill the `## Builder report` and stop.
 | T08 | [Methodology page](T08-methodology-page.md) | OpenCode | T01 | 1 h |
 | T09 | [Deploy to Vercel](T09-deploy.md) | owner (+OpenCode) | T06–T08 | 0.5 h |
 | T10 | [Azure source watcher (phase 2)](T10-azure-watcher.md) | OpenCode, owner deploys | T02–T04 | 3 h |
+| T11 | [Watcher and site fixes](T11-watcher-and-site-fixes.md) | Claude, at the owner's request | T09, T10 | — |
 
 T02–T05 don't depend on each other: you can run them in parallel OpenCode sessions on separate branches.
 

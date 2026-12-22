@@ -59,14 +59,30 @@ describe("GitHubIssueTracker", () => {
     expect(JSON.parse(calls[0]!.body!)).toEqual({ title: "T", body: "B", labels: ["source-changed"] });
   });
 
-  it("updates only the body of an existing issue", async () => {
+  it("comments on an existing issue", async () => {
     const calls: Call[] = [];
     const tracker = new GitHubIssueTracker("tok", "owner/repo", fakeFetch(200, { number: 9 }, calls));
 
-    await tracker.updateIssue(9, { body: "new body" });
-    expect(calls[0]!.url).toBe("https://api.github.com/repos/owner/repo/issues/9");
-    expect(calls[0]!.method).toBe("PATCH");
+    await tracker.commentOnIssue(9, "new body");
+    expect(calls[0]!.url).toBe("https://api.github.com/repos/owner/repo/issues/9/comments");
+    expect(calls[0]!.method).toBe("POST");
     expect(JSON.parse(calls[0]!.body!)).toEqual({ body: "new body" });
+  });
+
+  it("reads the token's expiry date from GitHub's response header", async () => {
+    const reply = (headers: Record<string, string>) => (async () => new Response("[]", { headers })) as FetchLike;
+    const expiring = new GitHubIssueTracker(
+      "tok",
+      "owner/repo",
+      reply({ "github-authentication-token-expiration": "2027-03-21 20:38:23 UTC" }),
+    );
+    expect(expiring.tokenExpiresAt()).toBeNull();
+    await expiring.findOpenIssue();
+    expect(expiring.tokenExpiresAt()?.toISOString()).toBe("2027-03-21T20:38:23.000Z");
+
+    const noExpiry = new GitHubIssueTracker("tok", "owner/repo", reply({}));
+    await noExpiry.findOpenIssue();
+    expect(noExpiry.tokenExpiresAt()).toBeNull();
   });
 
   it("throws with the status when GitHub rejects a request", async () => {

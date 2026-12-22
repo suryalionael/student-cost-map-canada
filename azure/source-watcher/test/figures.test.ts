@@ -23,16 +23,21 @@ describe("parseCsv", () => {
 
 describe("extractSourceUrls", () => {
   const csv = [
-    "id,metric,source_url",
-    "fig-b,rent_bachelor,https://example.com/shared",
-    "fig-a,rent_bachelor,https://example.com/shared",
-    "fig-c,min_wage_hourly,https://example.com/wage",
+    "id,value,source_url,retrieved_date",
+    "fig-b,1472,https://example.com/shared,2026-12-21",
+    "fig-a,1748,https://example.com/shared,2026-12-22",
+    "fig-c,17.95,https://example.com/wage,2026-12-21",
   ].join("\n");
 
   it("groups figure ids by URL, sorted by URL and id", () => {
     expect(extractSourceUrls(csv)).toEqual([
-      { url: "https://example.com/shared", figureIds: ["fig-a", "fig-b"] },
-      { url: "https://example.com/wage", figureIds: ["fig-c"] },
+      {
+        url: "https://example.com/shared",
+        figureIds: ["fig-a", "fig-b"],
+        values: { "fig-a": "1748", "fig-b": "1472" },
+        lastRetrieved: "2026-12-22",
+      },
+      { url: "https://example.com/wage", figureIds: ["fig-c"], values: { "fig-c": "17.95" }, lastRetrieved: "2026-12-21" },
     ]);
   });
 
@@ -49,7 +54,7 @@ describe("extractSourceUrls", () => {
     const targets = extractSourceUrls(real);
     expect(targets).toHaveLength(30);
     const total = targets.reduce((sum, t) => sum + t.figureIds.length, 0);
-    expect(total).toBe(68);
+    expect(total).toBe(69);
     const cmhcOntario = targets.find((t) => t.url.includes("geographyId=35"));
     expect(cmhcOntario?.figureIds).toHaveLength(18);
     expect(cmhcOntario?.figureIds.every((id) => id.startsWith("rent-"))).toBe(true);
